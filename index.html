@@ -53,11 +53,10 @@ function use(p){
  if(!p||!p.item||t<0)return;
  const i=p.item;p.item=null;
  if(i=='🛡️')p.shield=8;
- if(i=='🚀'){p.nitro=1.5;say(p,'부스터!')}
+ if(i=='🚀'){p.nitro=2;say(p,'로켓!')}
  if(i=='⚡')all().forEach(o=>o!=p&&fx(o,'bolt'));
  if(i=='🍌')traps.push({z:p.z-500,x:p.x,type:'banana',done:new Set()});
- if(i=='🎯'){const to=all().filter(o=>o!=p&&o.z>p.z).sort((a,b)=>a.z-b.z)[0];shots.push({type:'missile',z:p.z,x:p.x,life:8,own:p,to})}
- if(i=='🐢')shots.push({type:'turtle',z:p.z+300,x:p.x,life:3,own:p});
+ if(i=='🎯'||i=='🐢'){const to=all().filter(o=>o!=p&&o.z>p.z).sort((a,b)=>a.z-b.z)[0];shots.push({type:i=='🎯'?'missile':'turtle',z:p.z,x:p.x,life:8,own:p,to})}
 }
 $('item').onclick=()=>use(P[0]);$('item2').onclick=()=>use(P[1]);
 const tick=(o,dt)=>{for(const k of ['stop','spin','hop','slow','shield'])o[k]=Math.max(0,(o[k]||0)-dt)};
@@ -69,7 +68,7 @@ function drive(p,dt){
  const st=p.stop>0?0:(touch&&touch.d)||key||p.steer;
  p.a+=st*car[3]*dt;
  if(!st&&Math.abs(p.a)<1.6)p.a*=Math.pow(.15,dt);
- p.a=Math.atan2(Math.sin(p.a),Math.cos(p.a));
+ p.a=Math.max(-1.2,Math.min(1.2,p.a));
  p.air=Math.max(0,(p.air||0)-dt);
  p.nitro=Math.max(0,(p.nitro||0)-dt);
  if(!p.air){
@@ -77,14 +76,12 @@ function drive(p,dt){
   else if(onPad(p.z)&&Math.abs(p.x-padX(p.z))<.35){if(p.boost<=0)say(p,'부스터!');p.boost=1.2}
  }
  const slope=hill(p.z+200)-hill(p.z);
- const max=limit(p,car[1]*(p.nitro>0?1.5:p.boost>0?1.35:1)*(1-slope*.6));
+ const max=limit(p,car[1]*(p.nitro>0?1.2:p.boost>0?1.35:1)*(1-slope*.6));
  p.s=p.stop>0||p.slow>0||p.nitro>0?max:p.s+(max-p.s)*Math.min(1,car[2]*dt);
  p.z=Math.max(0,p.z+p.s*Math.cos(p.a)*dt);
  p.x+=(Math.sin(p.a)*2.2*(p.stop>0?0:1)-road[(p.z/SEG|0)%N]*.22*p.s/4000)*dt;
  p.x=Math.max(-.85,Math.min(.85,p.x));
- p.back=Math.cos(p.a)<0?p.back+dt:0;
- if(p.back>=3){p.a=0;p.back=0;say(p,'방향을 바로잡았어요')}
- p.boost-=dt;p.noteT-=dt;
+  p.boost-=dt;p.noteT-=dt;
  const box=p.z/50000|0;
  if(box>0&&box!=p.got&&p.z%50000<500){p.got=box;if(!p.item)p.item=['🎯','🛡️','⚡','🍌','🐢','🚀'][Math.random()*6|0]}
  for(const o of all())if(o!=p&&Math.abs(o.z-p.z)<150&&Math.abs(o.x-p.x)<.2&&p.shield<=0&&!p.air&&!o.air){p.s*=.97;p.x=Math.max(-.85,Math.min(.85,p.x+(p.x>o.x?.05:-.05)))}
@@ -95,7 +92,7 @@ function update(dt){
  P.forEach(p=>drive(p,dt));
  for(const o of ai){const max=limit(o,o.max);o.s=o.stop>0||o.slow>0?max:o.s+(max-o.s)*Math.min(1,dt);o.z+=o.s*dt}
  for(const b of shots){
-  b.z+=(b.type=='missile'?12000:8000)*dt;b.life-=dt;
+  b.z+=12000*dt;b.life-=dt;
   if(b.to)b.x+=(b.to.x-b.x)*Math.min(1,dt*6);
   const o=b.to?(b.z>=b.to.z-200?b.to:null):all().find(o=>o!=b.own&&Math.abs(o.z-b.z)<400&&Math.abs(o.x-b.x)<.35);
   if(o){fx(o,b.type);b.life=0;note(b.own,'명중!')}
@@ -167,8 +164,7 @@ function draw(me,W,H){
  text(`${me.n+1}P  ${lap}/3랩  ${rank}위`,W/2,28,18);
  text(me.item||'',W-30,45,34);minimap(me,W);
  if(t<0)text(Math.ceil(-t),W/2,H*.35,70);
- if(me.back>0)text('거꾸로 달리는 중!',W/2,H*.3,22);
- text(`${Math.round(me.s/4000*250)} km/h`,W/2,54,22);
+  text(`${Math.round(me.s/4000*250)} km/h`,W/2,54,22);
  if(me.noteT>0)text(me.note,W/2,80,18);
 }
 function hands(){
