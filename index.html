@@ -53,6 +53,7 @@ function use(p){
  if(!p||!p.item||t<0)return;
  const i=p.item;p.item=null;
  if(i=='🛡️')p.shield=8;
+ if(i=='🚀'){p.nitro=1.5;say(p,'부스터!')}
  if(i=='⚡')all().forEach(o=>o!=p&&fx(o,'bolt'));
  if(i=='🍌')traps.push({z:p.z-500,x:p.x,type:'banana',done:new Set()});
  if(i=='🎯'){const to=all().filter(o=>o!=p&&o.z>p.z).sort((a,b)=>a.z-b.z)[0];shots.push({type:'missile',z:p.z,x:p.x,life:8,own:p,to})}
@@ -70,13 +71,14 @@ function drive(p,dt){
  if(!st&&Math.abs(p.a)<1.6)p.a*=Math.pow(.15,dt);
  p.a=Math.atan2(Math.sin(p.a),Math.cos(p.a));
  p.air=Math.max(0,(p.air||0)-dt);
+ p.nitro=Math.max(0,(p.nitro||0)-dt);
  if(!p.air){
   if(onRamp(p.z)){p.air=1.1;say(p,'점프!')}
   else if(onPad(p.z)&&Math.abs(p.x-padX(p.z))<.35){if(p.boost<=0)say(p,'부스터!');p.boost=1.2}
  }
  const slope=hill(p.z+200)-hill(p.z);
- const max=limit(p,car[1]*(p.boost>0?1.35:1)*(1-slope*.6));
- p.s=p.stop>0||p.slow>0?max:p.s+(max-p.s)*Math.min(1,car[2]*dt);
+ const max=limit(p,car[1]*(p.nitro>0?1.5:p.boost>0?1.35:1)*(1-slope*.6));
+ p.s=p.stop>0||p.slow>0||p.nitro>0?max:p.s+(max-p.s)*Math.min(1,car[2]*dt);
  p.z=Math.max(0,p.z+p.s*Math.cos(p.a)*dt);
  p.x+=(Math.sin(p.a)*2.2*(p.stop>0?0:1)-road[(p.z/SEG|0)%N]*.22*p.s/4000)*dt;
  p.x=Math.max(-.85,Math.min(.85,p.x));
@@ -84,7 +86,7 @@ function drive(p,dt){
  if(p.back>=3){p.a=0;p.back=0;say(p,'방향을 바로잡았어요')}
  p.boost-=dt;p.noteT-=dt;
  const box=p.z/50000|0;
- if(box>0&&box!=p.got&&p.z%50000<500){p.got=box;if(!p.item)p.item=['🎯','🛡️','⚡','🍌','🐢'][Math.random()*5|0]}
+ if(box>0&&box!=p.got&&p.z%50000<500){p.got=box;if(!p.item)p.item=['🎯','🛡️','⚡','🍌','🐢','🚀'][Math.random()*6|0]}
  for(const o of all())if(o!=p&&Math.abs(o.z-p.z)<150&&Math.abs(o.x-p.x)<.2&&p.shield<=0&&!p.air&&!o.air){p.s*=.97;p.x=Math.max(-.85,Math.min(.85,p.x+(p.x>o.x?.05:-.05)))}
 }
 function update(dt){
@@ -166,7 +168,8 @@ function draw(me,W,H){
  text(me.item||'',W-30,45,34);minimap(me,W);
  if(t<0)text(Math.ceil(-t),W/2,H*.35,70);
  if(me.back>0)text('거꾸로 달리는 중!',W/2,H*.3,22);
- if(me.noteT>0)text(me.note,W/2,60,18);
+ text(`${Math.round(me.s/4000*250)} km/h`,W/2,54,22);
+ if(me.noteT>0)text(me.note,W/2,80,18);
 }
 function hands(){
  if(!cam||v.readyState<2)return;
