@@ -15,18 +15,22 @@ video{position:fixed;left:calc(50% - 50px);bottom:4px;width:100px;transform:scal
 <script>
 const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d'),v=$('v');
 const CH=['🐯','🐰','🐼','🦊','🐸','🐧'];
-const CARS=[['번개',12000,1,2.0,'#e63946'],['균형',11500,1.3,2.3,'#2a9df4'],['날쌘돌이',11000,1.8,2.5,'#3bb273'],['묵직이',12300,.7,1.7,'#8e5bd9'],['드리프터',11600,1.1,2.9,'#ff8c1a']];
+const CARS=[['번개',7800,.8,2.0,'#e63946'],['균형',7500,1,2.3,'#2a9df4'],['날쌘돌이',7200,1.3,2.5,'#3bb273'],['묵직이',8000,.6,1.7,'#8e5bd9'],['드리프터',7600,.9,2.9,'#ff8c1a']];
 const MAPS=[['초원','#7ec8ff','#4caf50','#45a047','🌳',1],['사막','#ffc48a','#e0b35c','#d6a84f','🌵',1.5],['설원','#b9d4ee','#eef4fa','#dfe9f3','🌲',2],['야경','#141a3c','#27304f','#222a47','🏙️',1.3]];
 let pick={ch:0,car:0,map:0,mode:0,ch2:1,car2:1};
 for(const [id,list] of [['ch',CH],['car',CARS.map(x=>x[0])],['map',MAPS.map(x=>x[0])],['mode',['1인','2인 분할']],['ch2',CH],['car2',CARS.map(x=>x[0])]])list.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.className=i==pick[id]?'on':'';b.onclick=()=>{pick[id]=i;[...$(id).children].forEach((e,j)=>e.className=j==i?'on':'');$('two').hidden=!pick.mode};$(id).append(b)});
-const SEG=200,N=4200,LEN=SEG*N;
-let road,P,ai,shots,traps,run=0,t,last,cam=false,det,keys={},touches={};
+const SEG=200,N=2800,LEN=SEG*N;
+let path,road,P,ai,shots,traps,run=0,t,last,cam=false,det,keys={},touches={};
 const newP=(n,ch,car,x)=>({n,ch,car,z:0,x,a:0,s:0,back:0,item:null,boost:0,shield:0,stun:0,got:-1,steer:0,open:0,note:'',noteT:0});
 function start(){
- const m=MAPS[pick.map];road=[];
- for(let i=0;i<N;i++){const k=(i/300|0),h=Math.sin((k+1)*12.9*(pick.map+1));road.push(Math.abs(h)<.25?0:h*3*m[5]*Math.sin((i%300)/300*Math.PI))}
+ const k=pick.map,raw=[];
+ for(let i=0;i<=4000;i++){const a=i/4000*6.2832,r=1+.18*Math.sin(3*a+k*1.7)+.07*Math.sin(5*a+k);raw.push([Math.cos(a)*r,Math.sin(a)*r])}
+ const acc=[0];for(let i=1;i<=4000;i++)acc[i]=acc[i-1]+Math.hypot(raw[i][0]-raw[i-1][0],raw[i][1]-raw[i-1][1]);
+ path=[];for(let i=0,j=1;i<N;i++){const d=i/N*acc[4000];while(acc[j]<d)j++;const f=(d-acc[j-1])/(acc[j]-acc[j-1]);path.push([0,1].map(c=>raw[j-1][c]+(raw[j][c]-raw[j-1][c])*f))}
+ const head=i=>{const p=path[i%N],q=path[(i+1)%N];return Math.atan2(q[1]-p[1],q[0]-p[0])};
+ road=path.map((_,i)=>{const d=head(i+1)-head(i);return Math.atan2(Math.sin(d),Math.cos(d))*700});
  P=[newP(0,pick.ch,pick.car,pick.mode?-.4:0)];if(pick.mode)P.push(newP(1,pick.ch2,pick.car2,.4));
- ai=[0,1,2,3,4].map(i=>({z:600+i*400,x:(i-2)*.3,s:0,max:10300+i*300,ch:(i+2)%6,car:i,stun:0}));
+ ai=[0,1,2,3,4].map(i=>({z:600+i*400,x:(i-2)*.3,s:0,max:6700+i*200,ch:(i+2)%6,car:i,stun:0}));
  shots=[];traps=[];touches={};t=-3;last=performance.now();$('menu').style.display='none';
  $('item').style.display='block';$('item2').style.display=pick.mode?'block':'none';
  $('item').style.right=pick.mode?'calc(50% + 8px)':'8px';
@@ -64,7 +68,7 @@ function drive(p,dt){
  const max=car[1]*(p.boost>0?1.35:1)*(p.stun>0?.4:1)*(1-slope*.6);
  p.s+=(max-p.s)*Math.min(1,car[2]*dt);
  p.z=Math.max(0,p.z+p.s*Math.cos(p.a)*dt);
- p.x+=(Math.sin(p.a)*2.2-road[(p.z/SEG|0)%N]*.22*p.s/12000)*dt;
+ p.x+=(Math.sin(p.a)*2.2-road[(p.z/SEG|0)%N]*.22*p.s/8000)*dt;
  p.x=Math.max(-.85,Math.min(.85,p.x));
  p.back=Math.cos(p.a)<0?p.back+dt:0;
  if(p.back>=3){p.a=0;p.back=0;say(p,'방향을 바로잡았어요')}
@@ -96,7 +100,7 @@ function kart(x,y,w,col,face,lean){
 }
 function minimap(me,W){
  const r=Math.min(W,innerHeight)*.11,cx=r*1.4,cy=55+r;
- const pos=z=>{const a=z/LEN*6.283,k=r*(1+.22*Math.sin(a*(pick.map+2)));return[cx+Math.cos(a)*k,cy+Math.sin(a)*k]};
+ const pos=z=>{const q=path[(z/SEG|0)%N];return[cx+q[0]*r,cy+q[1]*r]};
  g.strokeStyle='#000a';g.lineWidth=6;g.beginPath();for(let i=0;i<=80;i++)g.lineTo(...pos(LEN*i/80));g.stroke();
  const dot=(z,col,s)=>{g.fillStyle=col;g.beginPath();g.arc(...pos(z),s,0,7);g.fill()};
  dot(0,'#fff',2);ai.forEach(o=>dot(o.z,CARS[o.car][4],3));
