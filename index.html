@@ -15,31 +15,27 @@ video{position:fixed;left:calc(50% - 50px);bottom:4px;width:100px;transform:scal
 <script>
 const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d'),v=$('v');
 const CH=['🐯','🐰','🐼','🦊','🐸','🐧'];
-const CARS=[['번개',7800,.8,2.0,'#e63946'],['균형',7500,1,2.3,'#2a9df4'],['날쌘돌이',7200,1.3,2.5,'#3bb273'],['묵직이',8000,.6,1.7,'#8e5bd9'],['드리프터',7600,.9,2.9,'#ff8c1a']];
+const CARS=[['번개',3900,.8,2.0,'#e63946'],['균형',3750,1,2.3,'#2a9df4'],['날쌘돌이',3600,1.3,2.5,'#3bb273'],['묵직이',4000,.6,1.7,'#8e5bd9'],['드리프터',3800,.9,2.9,'#ff8c1a']];
 const MAPS=[['초원','#7ec8ff','#4caf50','#45a047','🌳',1],['사막','#ffc48a','#e0b35c','#d6a84f','🌵',1.5],['설원','#b9d4ee','#eef4fa','#dfe9f3','🌲',2],['야경','#141a3c','#27304f','#222a47','🏙️',1.3]];
 let pick={ch:0,car:0,map:0,mode:0,ch2:1,car2:1};
 for(const [id,list] of [['ch',CH],['car',CARS.map(x=>x[0])],['map',MAPS.map(x=>x[0])],['mode',['1인','2인 분할']],['ch2',CH],['car2',CARS.map(x=>x[0])]])list.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.className=i==pick[id]?'on':'';b.onclick=()=>{pick[id]=i;[...$(id).children].forEach((e,j)=>e.className=j==i?'on':'');$('two').hidden=!pick.mode};$(id).append(b)});
-const SEG=200,N=2800,LEN=SEG*N;
-let path,road,P,ai,shots,traps,run=0,t,last,cam=false,det,keys={},touches={};
+const SEG=200,N=3900,LEN=SEG*N;
+let road,P,ai,shots,traps,run=0,t,last,cam=false,det,keys={},touches={};
 const newP=(n,ch,car,x)=>({n,ch,car,z:0,x,a:0,s:0,back:0,item:null,boost:0,shield:0,stun:0,got:-1,steer:0,open:0,note:'',noteT:0});
 function start(){
- const k=pick.map,raw=[];
- for(let i=0;i<=4000;i++){const a=i/4000*6.2832,r=1+.18*Math.sin(3*a+k*1.7)+.07*Math.sin(5*a+k);raw.push([Math.cos(a)*r,Math.sin(a)*r])}
- const acc=[0];for(let i=1;i<=4000;i++)acc[i]=acc[i-1]+Math.hypot(raw[i][0]-raw[i-1][0],raw[i][1]-raw[i-1][1]);
- path=[];for(let i=0,j=1;i<N;i++){const d=i/N*acc[4000];while(acc[j]<d)j++;const f=(d-acc[j-1])/(acc[j]-acc[j-1]);path.push([0,1].map(c=>raw[j-1][c]+(raw[j][c]-raw[j-1][c])*f))}
- const head=i=>{const p=path[i%N],q=path[(i+1)%N];return Math.atan2(q[1]-p[1],q[0]-p[0])};
- road=path.map((_,i)=>{const d=head(i+1)-head(i);return Math.atan2(Math.sin(d),Math.cos(d))*700});
+ const m=MAPS[pick.map];road=[];
+ for(let i=0;i<N;i++){const k=i/200|0,d=[0,1,0,-1,0,-1,0,1][(k+pick.map*3)%8];road.push(d*2.2*m[5]**.5*Math.min(1,Math.sin((i%200)/200*Math.PI)*1.6))}
  P=[newP(0,pick.ch,pick.car,pick.mode?-.4:0)];if(pick.mode)P.push(newP(1,pick.ch2,pick.car2,.4));
- ai=[0,1,2,3,4].map(i=>({z:600+i*400,x:(i-2)*.3,s:0,max:6700+i*200,ch:(i+2)%6,car:i,stun:0}));
+ ai=[0,1,2,3,4].map(i=>({z:600+i*400,x:(i-2)*.3,s:0,max:3350+i*100,ch:(i+2)%6,car:i,stun:0}));
  shots=[];traps=[];touches={};t=-3;last=performance.now();$('menu').style.display='none';
  $('item').style.display='block';$('item2').style.display=pick.mode?'block':'none';
  $('item').style.right=pick.mode?'calc(50% + 8px)':'8px';
  if(!run){run=1;requestAnimationFrame(loop)}
 }
 const hill=z=>Math.sin(z/3800+pick.map)+.45*Math.sin(z/1500);
-const padX=z=>((z/9000|0)%3-1)*.45;
-const onPad=z=>z%9000>3000&&z%9000<4400;
-const onRamp=z=>z>14000&&z%14000<600;
+const padX=z=>((z/80000|0)%3-1)*.45;
+const onPad=z=>z%80000>30000&&z%80000<31400;
+const onRamp=z=>z>60000&&z%60000<600;
 const say=(p,s)=>{p.note=s;p.noteT=2};
 function use(p){
  if(!p||!p.item||t<0)return;
@@ -68,26 +64,26 @@ function drive(p,dt){
  const max=car[1]*(p.boost>0?1.35:1)*(p.stun>0?.4:1)*(1-slope*.6);
  p.s+=(max-p.s)*Math.min(1,car[2]*dt);
  p.z=Math.max(0,p.z+p.s*Math.cos(p.a)*dt);
- p.x+=(Math.sin(p.a)*2.2-road[(p.z/SEG|0)%N]*.22*p.s/8000)*dt;
+ p.x+=(Math.sin(p.a)*2.2-road[(p.z/SEG|0)%N]*.22*p.s/4000)*dt;
  p.x=Math.max(-.85,Math.min(.85,p.x));
  p.back=Math.cos(p.a)<0?p.back+dt:0;
  if(p.back>=3){p.a=0;p.back=0;say(p,'방향을 바로잡았어요')}
  for(const k of ['boost','shield','stun','noteT'])p[k]-=dt;
- const box=p.z/6000|0;
- if(box>0&&box!=p.got&&p.z%6000<500){p.got=box;if(!p.item)p.item=['🚀','🎯','🍌','🛡️'][Math.random()*4|0]}
+ const box=p.z/50000|0;
+ if(box>0&&box!=p.got&&p.z%50000<500){p.got=box;if(!p.item)p.item=['🚀','🎯','🍌','🛡️'][Math.random()*4|0]}
  for(const o of [...ai,...P])if(o!=p&&Math.abs(o.z-p.z)<150&&Math.abs(o.x-p.x)<.2&&p.shield<=0&&!p.air&&!o.air){p.s*=.97;p.x=Math.max(-.85,Math.min(.85,p.x+(p.x>o.x?.05:-.05)))}
 }
 function update(dt){
  t+=dt;if(t<0)return;
  P.forEach(p=>drive(p,dt));
- for(const o of ai){o.stun-=dt;o.s+=((o.stun>0?3000:o.max)-o.s)*Math.min(1,dt);o.z+=o.s*dt}
+ for(const o of ai){o.stun-=dt;o.s+=((o.stun>0?1500:o.max)-o.s)*Math.min(1,dt);o.z+=o.s*dt}
  const near=(a,z,x,r)=>Math.abs(a.z-z)<r&&Math.abs(a.x-x)<.35;
- for(const b of shots){b.z+=20000*dt;b.life-=dt;const o=[...ai,...P].find(o=>o!=b.own&&near(o,b.z,b.x,500));if(o){hit(o,2);b.life=0;say(b.own,'명중!')}}
+ for(const b of shots){b.z+=10000*dt;b.life-=dt;const o=[...ai,...P].find(o=>o!=b.own&&near(o,b.z,b.x,500));if(o){hit(o,2);b.life=0;say(b.own,'명중!')}}
  shots=shots.filter(b=>b.life>0);
  const lead=Math.max(...P.map(p=>p.z));
- if(Math.random()<dt/8&&lead>8000)traps.push({z:lead+9000,x:Math.random()*1.4-.7});
+ if(Math.random()<dt/8&&lead>8000)traps.push({z:lead+5000,x:Math.random()*1.4-.7});
  traps=traps.filter(b=>{const o=[...ai,...P].find(o=>!o.air&&near(o,b.z,b.x,250));if(o)hit(o,1.2);return !o});
- const win=P.find(p=>p.z>=LEN*3);
+ const win=P.find(p=>p.z>=LEN);
  if(win){const r=1+[...ai,...P].filter(o=>o!=win&&o.z>=win.z).length;run=0;$('menu').style.display='';$('item').style.display=$('item2').style.display='none';$('msg').textContent=`${win.n+1}P 완주! ${r}위, 기록 ${t.toFixed(1)}초`}
 }
 function poly(col,...p){g.fillStyle=col;g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<8;i+=2)g.lineTo(p[i],p[i+1]);g.fill()}
@@ -99,12 +95,15 @@ function kart(x,y,w,col,face,lean){
  text(face,0,-w*.48,w*.45);g.restore();
 }
 function minimap(me,W){
- const r=Math.min(W,innerHeight)*.11,cx=r*1.4,cy=55+r;
- const pos=z=>{const q=path[(z/SEG|0)%N];return[cx+q[0]*r,cy+q[1]*r]};
- g.strokeStyle='#000a';g.lineWidth=6;g.beginPath();for(let i=0;i<=80;i++)g.lineTo(...pos(LEN*i/80));g.stroke();
- const dot=(z,col,s)=>{g.fillStyle=col;g.beginPath();g.arc(...pos(z),s,0,7);g.fill()};
- dot(0,'#fff',2);ai.forEach(o=>dot(o.z,CARS[o.car][4],3));
- P.forEach(p=>dot(p.z,p==me?'#ffd23f':'#fff',5));
+ const r=Math.min(W,innerHeight)*.15,cx=r+8,cy=45+r,base=me.z/SEG|0,pts=[];
+ let x=cx,y=cy+r*.6,h=0;
+ for(let n=0;n<250;n++){pts.push([x,y]);h+=road[(base+n)%N]*.004;x+=Math.sin(h)*r/160;y-=Math.cos(h)*r/160}
+ g.save();g.beginPath();g.arc(cx,cy,r,0,7);g.fillStyle='#000a';g.fill();g.clip();
+ g.strokeStyle='#aaa';g.lineWidth=7;g.lineJoin='round';g.beginPath();pts.forEach(p=>g.lineTo(...p));g.stroke();
+ const dot=(z,col,sz)=>{const p=pts[(z/SEG|0)-base];if(p){g.fillStyle=col;g.beginPath();g.arc(...p,sz,0,7);g.fill()}};
+ pts.forEach((_,n)=>{const z=(base+n)*SEG;if(onPad(z))dot(z,'#1565ff',3);if(onRamp(z))dot(z,'#ff8c00',4);if(z%50000==0&&z)dot(z,'#fff',4);if(z==LEN)dot(z,'#f00',7)});
+ ai.forEach(o=>dot(o.z,CARS[o.car][4],4));P.forEach(p=>dot(p.z,p==me?'#ffd23f':'#fff',5));
+ g.restore();
 }
 function draw(me,W,H){
  const m=MAPS[pick.map],hz=H*.42;
@@ -130,7 +129,7 @@ function draw(me,W,H){
  for(let n=list.length-1;n>0;n--){
   const p=list[n],i=base+n;
   if(i%8==0)for(const side of [-1.6,1.6])text(m[4],p.x+p.w*side,p.y,p.w*.45);
-  if(i%30==0)for(const o of [-.5,0,.5])text('🎁',p.x+p.w*o,p.y,p.w*.18);
+  if(i%250==0)for(const o of [-.5,0,.5])text('🎁',p.x+p.w*o,p.y,p.w*.18);
  }
  for(const b of traps){const p=b.z>me.z&&at(b.z);if(p)text('🍌',p.x+p.w*b.x,p.y,p.w*.2)}
  for(const b of shots){const p=at(b.z);if(p)text('🎯',p.x+p.w*b.x,p.y-p.w*.1,p.w*.2)}
@@ -140,8 +139,8 @@ function draw(me,W,H){
  if(me.air){g.fillStyle='#0005';g.beginPath();g.ellipse(W/2,H-14,w*.35,w*.08,0,0,7);g.fill()}
  kart(W/2,H-12-up,w,CARS[me.car][4],CH[me.ch],Math.sin(me.a)*3);
  if(me.shield>0){g.strokeStyle='#6ff';g.lineWidth=4;g.beginPath();g.arc(W/2,H-w*.3-up,w*.5,0,7);g.stroke()}
- const lap=Math.min(3,1+(me.z/LEN|0)),rank=1+[...ai,...P].filter(o=>o.z>me.z).length;
- text(`${me.n+1}P  ${lap}/3랩  ${rank}위`,W/2,28,18);
+ const done=Math.min(100,me.z/LEN*100|0),rank=1+[...ai,...P].filter(o=>o.z>me.z).length;
+ text(`${me.n+1}P  ${done}%  ${rank}위`,W/2,28,18);
  text(me.item||'',W-30,45,34);minimap(me,W);
  if(t<0)text(Math.ceil(-t),W/2,H*.35,70);
  if(me.back>0)text('거꾸로 달리는 중!',W/2,H*.3,22);
